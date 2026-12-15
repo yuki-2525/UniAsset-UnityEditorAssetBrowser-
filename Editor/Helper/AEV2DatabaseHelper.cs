@@ -21,14 +21,19 @@ namespace UnityEditorAssetBrowser.Helper
     public sealed class AEV2DatabaseVersionMismatchException : Exception
     {
         public AEV2DatabaseVersionMismatchException(int? databaseVersion, int supportedVersion)
-            : base(CreateMessage(databaseVersion, supportedVersion))
+            : this(databaseVersion, new[] { supportedVersion })
         {
         }
 
-        private static string CreateMessage(int? databaseVersion, int supportedVersion)
+        internal AEV2DatabaseVersionMismatchException(int? databaseVersion, int[] supportedVersions)
+            : base(CreateMessage(databaseVersion, supportedVersions))
+        {
+        }
+
+        private static string CreateMessage(int? databaseVersion, int[] supportedVersions)
             => $"Avatar Explorer V2のデータベースバージョンが一致しません。\n\n"
                 + $"データベースのバージョン: {databaseVersion?.ToString() ?? "不明"}\n"
-                + $"UniAssetの対応バージョン: {supportedVersion}\n\n"
+                + $"UniAssetの対応バージョン: {string.Join(", ", supportedVersions)}\n\n"
                 + "Avatar ExplorerとUniAssetを最新版にアップデートしてください。";
     }
 
@@ -37,7 +42,8 @@ namespace UnityEditorAssetBrowser.Helper
     /// </summary>
     public static class AEV2DatabaseHelper
     {
-        private const int SupportedItemsVersion = 4;
+        private const int LegacyItemsVersion = 4;
+        private const int CurrentItemsVersion = 5;
         private const int SupportedCommonAvatarVersion = 1;
         private const int SupportedTempAvatarVersion = 0;
         private const int ItemTypeMigrationOffset = 1;
@@ -46,12 +52,16 @@ namespace UnityEditorAssetBrowser.Helper
         private const string TempAvatarPrefix = "tempavatar:";
         private const string CommonAvatarPrefix = "commonavatar:";
 
+        public static AvatarExplorerDatabase? LoadAEDatabaseFile(string path)
+            => LoadAEDatabaseFile(path, treatEmptyAsAllV4: false);
+
         /// <summary>
         /// AvatarExplorer V2のデータベースファイルを読み込む
         /// </summary>
         /// <param name="path">データベースディレクトリ</param>
+        /// <param name="treatEmptyAsAllV4">v4で対応リストが空のときに全アバター対応とするか</param>
         /// <returns>読み込んだデータベース。読み込みに失敗した場合はnull</returns>
-        public static AvatarExplorerDatabase? LoadAEDatabaseFile(string path)
+        public static AvatarExplorerDatabase? LoadAEDatabaseFile(string path, bool treatEmptyAsAllV4)
         {
             DebugLogger.Log($"Starting to load AE database from: {path}");
 
@@ -78,8 +88,8 @@ namespace UnityEditorAssetBrowser.Helper
 
                 var v2Database = ReadVersionedDatabase<AvatarExplorerV2Database>(
                     itemsPath,
-                    SupportedItemsVersion,
-                    settings
+                    settings,
+                    LegacyItemsVersion, CurrentItemsVersion
                 );
 
                 var commonAvatarDefinitions = LoadCommonAvatarDefinitions(
@@ -112,6 +122,10 @@ namespace UnityEditorAssetBrowser.Helper
                     // UniAsset側のカテゴリ enum は0始まりのため正規化する。
                     item.Category ??= new AvatarExplorerV2Category();
                     item.Category.Type = NormalizeItemType(item.Category.Type);
+                    // 解決できない参照を「指定なし」と誤判定しないよう、IDを名前に変換する前に判定する。
+                    if (v2Database.Version == LegacyItemsVersion)
+                        item.SupportsAllAvatars = treatEmptyAsAllV4 && (item.SupportedAvatars?.Length ?? 0) == 0;
+
                     item.SupportedAvatars = MergeSupportedAvatarsWithCommon(
                         item.SupportedAvatars ?? Array.Empty<string>(),
                         itemsById,
@@ -138,24 +152,24 @@ namespace UnityEditorAssetBrowser.Helper
 
         private static T ReadVersionedDatabase<T>(
             string filePath,
-            int supportedVersion,
-            JsonSerializerSettings settings
+            JsonSerializerSettings settings,
+            params int[] supportedVersions
         ) where T : class
         {
             var root = JToken.Parse(File.ReadAllText(filePath)) as JObject;
             if (root == null || root["Items"] is not JArray)
-                throw new AEV2DatabaseVersionMismatchException(null, supportedVersion);
+                throw new AEV2DatabaseVersionMismatchException(null, supportedVersions);
 
             var versionToken = root["Version"];
             int? databaseVersion = versionToken != null && versionToken.Type == JTokenType.Integer
                 ? versionToken.Value<int>()
                 : null;
-            if (databaseVersion != supportedVersion)
-                throw new AEV2DatabaseVersionMismatchException(databaseVersion, supportedVersion);
+            if (!databaseVersion.HasValue || !supportedVersions.Contains(databaseVersion.Value))
+                throw new AEV2DatabaseVersionMismatchException(databaseVersion, supportedVersions);
 
             var database = root.ToObject<T>(JsonSerializer.Create(settings));
             if (database == null)
-                throw new AEV2DatabaseVersionMismatchException(databaseVersion, supportedVersion);
+                throw new AEV2DatabaseVersionMismatchException(databaseVersion, supportedVersions);
 
             return database;
         }
@@ -269,8 +283,8 @@ namespace UnityEditorAssetBrowser.Helper
 
             var database = ReadVersionedDatabase<TempAvatarV2Database>(
                 tempAvatarPath,
-                SupportedTempAvatarVersion,
-                settings
+                settings,
+                SupportedTempAvatarVersion
             );
             return database.Items ?? new List<TempAvatarV2Definition>();
         }
@@ -288,8 +302,8 @@ namespace UnityEditorAssetBrowser.Helper
 
             var database = ReadVersionedDatabase<CommonAvatarV2Database>(
                 commonAvatarPath,
-                SupportedCommonAvatarVersion,
-                settings
+                settings,
+                SupportedCommonAvatarVersion
             );
             return database.Items ?? new List<CommonAvatarV2Definition>();
         }

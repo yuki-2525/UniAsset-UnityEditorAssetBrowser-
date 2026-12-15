@@ -3,6 +3,7 @@
   "category": "カテゴリ: ",
   "tags": "タグ: ",
   "supported_avatars": "対応アバター: ",
+  "supports_all_avatars": "全アバター対応",
   "memo": "メモ",
   "open_product_page": "商品ページを開く",
   "booth_update_available_title": "商品データの更新確認",

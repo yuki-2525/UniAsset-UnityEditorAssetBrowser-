@@ -5,6 +5,12 @@ using System;
 
 namespace UnityEditorAssetBrowser.Interfaces
 {
+    /// <summary>全アバター対応を明示できるアイテム。</summary>
+    public interface IAvatarSupport
+    {
+        bool SupportsAllAvatars { get; }
+    }
+
     /// <summary>
     /// 全てのデータベースに共通するアイテム用のInterfaceです
     /// </summary>

@@ -3,6 +3,7 @@
   "category": "分类: ",
   "tags": "标签: ",
   "supported_avatars": "支持的模型: ",
+  "supports_all_avatars": "支持所有模型",
   "memo": "备注",
   "open_product_page": "打开商品页面",
   "booth_update_available_title": "检查商品更新",

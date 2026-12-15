@@ -69,6 +69,7 @@ namespace UnityEditorAssetBrowser.Services
         /// AEv2のruntimeSettingsからから自動取得するかどうか
         /// </summary>
         private static bool _aeV2UsePrefsPath;
+        private static bool _aeV4TreatEmptyAsAll;
 
         /// <summary>
         /// KonoAssetデータベースのパス
@@ -233,7 +234,7 @@ namespace UnityEditorAssetBrowser.Services
                 try
                 {
                     _aeDatabase = _aeV2UsePrefsPath
-                        ? AEV2DatabaseHelper.LoadAEDatabaseFile(_aeDatabasePath)
+                        ? AEV2DatabaseHelper.LoadAEDatabaseFile(_aeDatabasePath, _aeV4TreatEmptyAsAll)
                         : AEDatabaseHelper.LoadAEDatabaseFile(_aeDatabasePath);
                 }
                 catch (AEV2DatabaseVersionMismatchException ex)
@@ -704,6 +705,7 @@ namespace UnityEditorAssetBrowser.Services
 
         public static void RefreshAEv2PathsFromSettings()
         {
+            _aeV4TreatEmptyAsAll = false;
             var dbDirPath = GetDefaultAEv2DatabasePath();
             var dbFilePath = Path.Combine(dbDirPath, "items.json");
 
@@ -718,6 +720,7 @@ namespace UnityEditorAssetBrowser.Services
                     {
                         var json = File.ReadAllText(settingsPath);
                         var settings = JsonUtility.FromJson<AERuntimeSettings>(json);
+                        _aeV4TreatEmptyAsAll = settings?.TreatEmptySupportedAvatarAsNone == false;
                         var dataRootDirectory = settings?.DataRootDirectory;
                         if (dataRootDirectory != null && dataRootDirectory.Length > 0)
                         {
@@ -765,6 +768,7 @@ namespace UnityEditorAssetBrowser.Services
         private class AERuntimeSettings
         {
             public string DataRootDirectory = "";
+            public bool TreatEmptySupportedAvatarAsNone = false;
         }
 
         /// <summary>
