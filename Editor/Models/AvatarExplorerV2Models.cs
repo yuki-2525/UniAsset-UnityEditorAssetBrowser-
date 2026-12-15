@@ -115,7 +115,7 @@ namespace UnityEditorAssetBrowser.Models
     /// <summary>
     /// AvatarExplorerV2のアイテムモデル
     /// </summary>
-    public class AvatarExplorerV2Item : IDatabaseItem
+    public class AvatarExplorerV2Item : IDatabaseItem, IAvatarSupport
     {
         public string Title { get; set; } = "";
         public string Author { get; set; } = "";
@@ -125,6 +125,7 @@ namespace UnityEditorAssetBrowser.Models
         public string ThumbnailFileName { get; set; } = "";
         public AvatarExplorerV2Category Category { get; set; } = new AvatarExplorerV2Category();
         public string[] SupportedAvatars { get; set; } = Array.Empty<string>();
+        public bool SupportsAllAvatars { get; set; }
         public string[] ImplementedAvatars { get; set; } = Array.Empty<string>();
         public int BoothId { get; set; } = -1;
         public string AuthorId { get; set; } = "";
@@ -210,6 +211,7 @@ namespace UnityEditorAssetBrowser.Models
                 ImagePath = resolvedImagePath,
                 MaterialPath = MaterialPath,
                 SupportedAvatar = SupportedAvatars ?? Array.Empty<string>(),
+                SupportsAllAvatars = SupportsAllAvatars,
                 BoothId = BoothId,
                 Type = Category?.Type ?? 0,
                 CustomCategory = Category?.CustomCategory ?? "",

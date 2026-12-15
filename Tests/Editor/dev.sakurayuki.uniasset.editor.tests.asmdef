@@ -1,0 +1,6 @@
+{
+    "name": "dev.sakurayuki.uniasset.editor.tests",
+    "references": ["dev.sakurayuki.uniasset.editor"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

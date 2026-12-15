@@ -118,7 +118,7 @@ namespace UnityEditorAssetBrowser.Models
     /// AvatarExplorerのアイテムモデル
     /// アセットの詳細情報を管理する
     /// </summary>
-    public class AvatarExplorerItem : IDatabaseItem
+    public class AvatarExplorerItem : IDatabaseItem, IAvatarSupport
     {
         /// <summary>
         /// アイテムのタイトル
@@ -159,6 +159,9 @@ namespace UnityEditorAssetBrowser.Models
         /// 対応アバターのリスト
         /// </summary>
         public string[] SupportedAvatar { get; set; } = Array.Empty<string>();
+
+        [JsonIgnore]
+        public bool SupportsAllAvatars { get; set; }
 
         /// <summary>
         /// BOOTHのID

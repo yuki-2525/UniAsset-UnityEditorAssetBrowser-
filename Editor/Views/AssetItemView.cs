@@ -72,7 +72,7 @@ namespace UnityEditorAssetBrowser.Views
             GUILayout.BeginVertical();
             
             DrawItemBasicInfo(item.GetTitle(), item.GetAuthor());
-            DrawItemMetadata(item.GetTitle(), item.GetCategory(), item.GetSupportedAvatars(), item.GetTags(), item.GetMemo());
+            DrawItemMetadata(item);
             DrawItemActionButtons(item.GetItemPaths(), item.GetBoothId(), item.GetImagePath());
             
             GUILayout.EndVertical();
@@ -92,23 +92,25 @@ namespace UnityEditorAssetBrowser.Views
         /// <summary>
         /// アイテムのメタデータ（カテゴリ・対応アバター・タグ・メモ）を描画
         /// </summary>
-        private void DrawItemMetadata(string title, string category, string[] supportedAvatars, string[] tags, string memo)
+        private void DrawItemMetadata(IDatabaseItem item)
         {
             // カテゴリ
+            var category = item.GetCategory();
             if (!string.IsNullOrEmpty(category))
                 DrawCategory(category);
 
             // 対応アバター
-            if (supportedAvatars.Length > 0)
-                DrawSupportedAvatars(supportedAvatars);
+            DrawSupportedAvatars(item);
 
             // タグ
+            var tags = item.GetTags();
             if (tags.Length > 0)
                 GUILayout.Label($"{LocalizationService.Instance.GetString("tags")}{string.Join(", ", tags)}", GUIStyleManager.WordWrappedLabel);
 
             // メモ
+            var memo = item.GetMemo();
             if (!string.IsNullOrEmpty(memo))
-                DrawMemo(title, memo);
+                DrawMemo(item.GetTitle(), memo);
         }
 
         /// <summary>
@@ -183,9 +185,17 @@ namespace UnityEditorAssetBrowser.Views
         /// <summary>
         /// 対応アバターの描画
         /// </summary>
-        /// <param name="supportedAvatars">対応アバターのパス配列</param>
-        private void DrawSupportedAvatars(string[] supportedAvatars)
+        private void DrawSupportedAvatars(IDatabaseItem item)
         {
+            if (item is IAvatarSupport { SupportsAllAvatars: true })
+            {
+                GUILayout.Label(LocalizationService.Instance.GetString("supports_all_avatars"), GUIStyleManager.WordWrappedLabel);
+                return;
+            }
+
+            var supportedAvatars = item.GetSupportedAvatars();
+            if (supportedAvatars.Length == 0) return;
+
             string supportedAvatarsText = $"{LocalizationService.Instance.GetString("supported_avatars")}{string.Join(", ", supportedAvatars)}";
 
             GUILayout.Label(supportedAvatarsText, GUIStyleManager.WordWrappedLabel);

@@ -72,7 +72,8 @@ namespace UnityEditorAssetBrowser.Services
             return MatchesText(item.GetTitle(), compiled.Title) &&
                    MatchesText(item.GetAuthor(), compiled.Author) &&
                    MatchesText(item.GetCategory(), compiled.Category) &&
-                   MatchesValues(item.GetSupportedAvatars(), compiled.SupportedAvatars) &&
+                   MatchesValues(item.GetSupportedAvatars(), compiled.SupportedAvatars,
+                       matchAll: item is IAvatarSupport { SupportsAllAvatars: true }) &&
                    MatchesValues(item.GetTags(), compiled.Tags) &&
                    MatchesText(item.GetMemo(), compiled.Memo);
         }
@@ -113,11 +114,11 @@ namespace UnityEditorAssetBrowser.Services
             return true;
         }
 
-        private static bool MatchesValues(string[] values, SearchTerm[] terms)
+        private static bool MatchesValues(string[] values, SearchTerm[] terms, bool matchAll = false)
         {
             foreach (var term in terms)
             {
-                bool match = ContainsAny(values, term.Value);
+                bool match = matchAll || ContainsAny(values, term.Value);
                 if (term.IsExclusion ? match : !match) return false;
             }
             return true;
@@ -131,7 +132,7 @@ namespace UnityEditorAssetBrowser.Services
         }
 
         private static bool Contains(string? value, string term)
-            => !string.IsNullOrEmpty(value) && value.Contains(term, StringComparison.InvariantCultureIgnoreCase);
+            => value != null && value.Length > 0 && value.Contains(term, StringComparison.InvariantCultureIgnoreCase);
 
         public bool IsDatabaseNull() => _aeDatabase == null;
     }
